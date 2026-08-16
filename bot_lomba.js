@@ -1,9 +1,11 @@
-var token = "8993151896:AAGoeOzaFYf9ixSsqXAJqt5sazznYbrVQzM";
-var sheetId = "1wDc7gMkrIMPKZhv6yrvuzRS_S6aZ2uuOlxnHsLvn6Rw";
-var grupChatId = "ID_GRUP_TELEGRAM_ANDA"; // Ganti dengan ID Grup berupa angka (misal: -1001234567) 
-var folderId = "1wS9N97DZ5y4rVIFyEptgcKOSvQfaSYhm";
+var scriptProperties = PropertiesService.getScriptProperties();
+var token = scriptProperties.getProperty('TELEGRAM_TOKEN');
+var sheetId = scriptProperties.getProperty('SHEET_ID');
+var grupChatId = scriptProperties.getProperty('GRUP_CHAT_ID');
+var folderId = scriptProperties.getProperty('FOLDER_ID');
 
 function doPost(e) {
+   if (!e || !e.postData || !e.postData.contents) return ContentService.createTextOutput("OK");
    try {
       var update = JSON.parse(e.postData.contents);
 
@@ -19,6 +21,11 @@ function doPost(e) {
       var text = msg.text || msg.caption || "";
 
       // Command Routing
+      if (text === "/cekid") {
+         sendMessage(chatId, "ID untuk chat ini adalah:\n`" + chatId + "`\n\nSilakan copy angka di atas dan masukkan persis seperti itu ke dalam nilai GRUP_CHAT_ID di Script Properties!");
+         return ContentService.createTextOutput("OK");
+      }
+
       if (text === "/start" || text.toLowerCase() === "hey") {
          return handleCommandStart(chatId);
       }
@@ -54,6 +61,7 @@ function doPost(e) {
    } catch (error) {
       console.error("Error in doPost:", error);
    }
+   return ContentService.createTextOutput("OK");
 }
 
 // ==========================================
@@ -61,7 +69,7 @@ function doPost(e) {
 // ==========================================
 
 function handleCommandStart(chatId) {
-   sendMessage(chatId, "Halo! Kenalin, aku Victoria, asisten bot pendata lomba. 🏆\n\nKetik `/tutor` kalau kamu butuh panduan, atau `/info` untuk lihat daftar lomba yang masih buka pendaftarannya!");
+   sendMessage(chatId, "Halo Tim HR! Kenalin, aku *Victoria* 🏆, asisten digital 24 jam kebanggaan divisi Human Resource UKBA.\n\nKetik `/tutor` kalau kamu butuh panduan, atau `/info` untuk lihat daftar lomba ter-update yang siap kita menangkan!");
 }
 
 function handleCommandTutor(chatId) {
@@ -166,11 +174,11 @@ function handleCommandInfo(chatId, text) {
 
    if (count === 0) {
       if (mode === "mendatang") {
-         return sendMessage(chatId, "✨ *Belum ada lomba terdekat!* ✨\n\nTidak ada batas waktu pendaftaran lomba dalam waktu dekat.");
+         return sendMessage(chatId, "✨ *Wah, daftar lomba kita lagi kosong nih!* ✨\n\nBelum ada jadwal pendaftaran lomba dalam waktu dekat. Waktunya tim HR menyusun strategi baru~ 🏆");
       } else if (mode === "bulan") {
-         return sendMessage(chatId, "📅 *REKAP LOMBA BULAN " + namaBulanArr[targetBulan].toUpperCase() + "* 📅\n\n_(Tidak ada data lomba untuk bulan ini)_");
+         return sendMessage(chatId, "📅 *REKAP LOMBA BULAN " + namaBulanArr[targetBulan].toUpperCase() + "* 📅\n\n_(Belum ada data pendaftaran lomba untuk bulan ini. Yuk, cari info lomba lagi!)_");
       } else {
-         return sendMessage(chatId, "📋 *SEMUA DATA LOMBA* 📋\n\n_(Belum ada data lomba di database)_");
+         return sendMessage(chatId, "📋 *SEMUA DATA LOMBA HR UKBA* 📋\n\n_(Belum ada data lomba di database, Victoria menunggu tugas dari kalian!)_");
       }
    }
 
@@ -263,7 +271,7 @@ function handleCommandInputLomba(chatId, text) {
    // NO, ID LOMBA, NAMA LOMBA, PENYELENGGARA, WAKTU PELAKSANAAN, LINK, LOKASI, PESERTA, FOTO
    sheet.appendRow([nomorUrut, idLomba, data[0], data[1], waktuSheet, data[3], data[4], "", ""]);
 
-   var balasan = "🚨 *INFO LOMBA BARU!* 🚨\n\n*ID:* " + idLomba + "\n*Nama Lomba:* " + data[0] + "\n*Penyelenggara:* " + data[1] + "\n*Waktu Pelaksanaan:* " + waktuTampil + "\n*Link:* " + data[3] + "\n*Lokasi:* " + data[4] + "\n\n👥 _Siapa yang mau ikut? Balas pesan ini:_ \n`/a " + idLomba + " Nama Peserta`";
+   var balasan = "🚨 *INFO LOMBA BARU MASUK!* 🚨\n\n*ID Lomba:* " + idLomba + "\n*Nama Lomba:* " + data[0] + "\n*Penyelenggara:* " + data[1] + "\n*Waktu Pelaksanaan:* " + waktuTampil + "\n*Link:* " + data[3] + "\n*Lokasi:* " + data[4] + "\n\n👥 _Siapa jagoan kita yang siap mewakili? Balas pesan ini:_ \n`/a " + idLomba + " Nama Peserta`";
    sendMessage(chatId, balasan);
 }
 
@@ -333,7 +341,7 @@ function handleCommandFoto(msg, chatId, text) {
    if (barisDitemukan !== -1) {
       // I: FOTO (Kolom ke-9)
       sheet.getRange(barisDitemukan, 9).setFormula('=IMAGE("' + directImageUrl + '")');
-      sendMessage(chatId, "📸 *Bukti Berhasil Diupload!*\n\nFotonya sudah dipajang di database! 🏆");
+      sendMessage(chatId, "📸 *Bukti Pendaftaran Berhasil Diupload!*\n\nTerima kasih atas laporannya. Fotonya sudah dipajang rapi oleh Victoria di database HR kita! Semangat berlomba! 🏆");
    } else {
       sendMessage(chatId, "❌ Foto gagal diproses: ID Lomba *" + idLombaFoto + "* tidak ditemukan di database.");
    }
@@ -426,7 +434,7 @@ function prosesPendaftaranAkun(userId, chatId, namaBaku, rowIndex, messageIdToEd
       sheetUser.getRange(rowIndex, 4).setValue(userId);
    }
 
-   var pesanDM = "🎉 *HALO " + namaBaku.toUpperCase() + "!* 🎉\n\nAkun Telegram-mu sudah terhubung. Kamu akan menerima pengingat (reminder) terkait pendaftaran lomba langsung di DM ini! 🏆";
+   var pesanDM = "🎉 *HALO " + namaBaku.toUpperCase() + "!* 🎉\n\nIni adalah pesan otomatis dari Victoria. Akun Telegram-mu sudah berhasil terhubung dengan database HR UKBA!\n\nMulai sekarang, semua pengingat terkait persiapan dan deadline pendaftaran lomba pribadimu akan masuk langsung ke chat ini. Semangat! 🏆";
 
    var urlDM = "https://api.telegram.org/bot" + token + "/sendMessage";
    var payloadDM = { "chat_id": String(userId), "text": pesanDM, "parse_mode": "Markdown" };
@@ -438,10 +446,10 @@ function prosesPendaftaranAkun(userId, chatId, namaBaku, rowIndex, messageIdToEd
    var pesanChat = "";
    if (jsonResponse.ok) {
       if (String(chatId) !== String(userId)) {
-         pesanChat = "✅ *" + namaBaku + "* berhasil didaftarkan! Cek DM bot sekarang.";
+         pesanChat = "✅ *" + namaBaku + "* berhasil didaftarkan! Cek DM kamu sekarang, Victoria sudah kirim pesan perkenalan ke sana. 🏆";
       }
    } else {
-      pesanChat = "⚠️ *" + namaBaku + "* terdaftar, tapi bot gagal mengirim DM.\n\n*Solusi:* Klik profil bot, masuk ke chat pribadi, dan klik tombol **START** agar bot punya izin untuk DM! 🏆";
+      pesanChat = "⚠️ *" + namaBaku + "* berhasil didaftarkan di database, *TAPI* Victoria gagal mengirim DM kepadamu.\n\n*Solusi:* Klik profil bot ini, masuk ke chat pribadi, dan klik tombol **START** (atau ketik /start) agar Victoria punya izin untuk mengingatkanmu via DM! 🏆";
    }
 
    if (pesanChat !== "") {
@@ -470,14 +478,14 @@ function prosesPendaftaranLomba(chatId, idLombaDicari, namaBaku, messageIdToEdit
 
       if (delegasiSekarang === "") {
          selDelegasi.setValue(namaBaku);
-         pesan = "✅ *PESERTA DICATAT!*\n\n*ID Lomba:* " + idLombaDicari + "\n*Peserta:* " + namaBaku;
+         pesan = "✅ *PESERTA DICATAT!*\n\n*ID Lomba:* " + idLombaDicari + "\n*Peserta:* *" + namaBaku + "*\n\nSelamat berjuang membawa nama baik UKBA! 🏆";
       } else {
          if (delegasiSekarang.indexOf(namaBaku) !== -1) {
-            pesan = "⚠️ *" + namaBaku + "*, kamu sudah terdaftar di lomba ini!";
+            pesan = "⚠️ *" + namaBaku + "*, kamu sudah terdaftar sebagai perwakilan di lomba ini!";
          } else {
             var delegasiBaru = delegasiSekarang + ", " + namaBaku;
             selDelegasi.setValue(delegasiBaru);
-            pesan = "✅ *PESERTA TAMBAHAN DICATAT!*\n\n*ID:* " + idLombaDicari + "\n*Daftar Peserta:*\n" + delegasiBaru;
+            pesan = "✅ *PESERTA TAMBAHAN DICATAT!*\n\n*ID Lomba:* " + idLombaDicari + "\n*Daftar Peserta Lengkap:*\n" + delegasiBaru + "\n\nSemakin ramai semakin seru! Selamat berjuang! 🏆";
          }
       }
 
@@ -524,8 +532,21 @@ function prosesDelegasiTag(delegasiString) {
 function sendMessage(chatId, text) {
    var url = "https://api.telegram.org/bot" + token + "/sendMessage";
    var payload = { "chat_id": String(chatId), "text": text, "parse_mode": "Markdown" };
-   var options = { "method": "post", "contentType": "application/json", "payload": JSON.stringify(payload) };
-   try { UrlFetchApp.fetch(url, options); } catch (e) { console.error("sendMessage Error", e); }
+   var options = { "method": "post", "contentType": "application/json", "payload": JSON.stringify(payload), "muteHttpExceptions": true };
+   try { 
+      var response = UrlFetchApp.fetch(url, options); 
+      var json = JSON.parse(response.getContentText());
+      if (!json.ok) {
+         console.error("Telegram API Error: " + json.description + " | Text: " + text);
+         if (json.description && json.description.indexOf("parse entities") !== -1) {
+            delete payload.parse_mode;
+            options.payload = JSON.stringify(payload);
+            UrlFetchApp.fetch(url, options);
+         }
+      }
+   } catch (e) { 
+      console.error("sendMessage Error", e); 
+   }
 }
 
 function sendMessageWithKeyboard(chatId, text, replyMarkup) {
@@ -630,7 +651,7 @@ function reminderBelumAdaPeserta() {
    }
 
    if (pesan !== "") {
-      var finalPesan = "🔔 *LOMBA KOSONG* 🔔\n\nHalo Tim! Lomba berikut pendaftarannya masih buka tapi belum ada perwakilan dari kita:\n\n" + pesan + "Ayo segera ambil slotnya dengan membalas `/a ID_Lomba Nama_Kamu`!";
+      var finalPesan = "🔔 *PANGGILAN LOMBA KOSONG* 🔔\n\nHalo Tim HR! Lomba-lomba bergengsi berikut masih buka tapi belum ada perwakilan dari kita nih:\n\n" + pesan + "Ayo tunjukkan bakatmu dan segera ambil slotnya dengan membalas `/a ID_Lomba Nama_Kamu`! Siapa takut? 🏆";
       sendMessage(grupChatId, finalPesan);
    }
 }
@@ -696,12 +717,12 @@ function reminderDeadlinePeserta() {
                var namaBulan = namaBulanArr[tglAcara.getMonth()];
                var waktuTampil = namaHari + " (" + jam + ":" + menit + " WIB) " + tglFormat + " " + namaBulan;
                var infoDelegasi = prosesDelegasiTag(delegasi);
-               var pesanGrup = "⏰ *REMINDER LOMBA* ⏰\n\n" + labelHari + "\n\nHalo " + infoDelegasi.mentionText + "! Mengingatkan pendaftaran lomba sudah dekat:\n\n🔹 *" + namaLomba + "* (" + penyelenggara + ")\n📍 " + waktuTampil + " - " + lokasi + "\n\nSegera lengkapi berkas dan jangan lupa upload bukti dengan `/f " + idLomba + "` ya! 🏆";
+               var pesanGrup = "⏰ *REMINDER LOMBA* ⏰\n\n" + labelHari + "\n\nHalo " + infoDelegasi.mentionText + "! Waktu persiapan kalian semakin menipis nih:\n\n🔹 *" + namaLomba + "* (" + penyelenggara + ")\n📍 " + waktuTampil + " - " + lokasi + "\n\nYuk segera lengkapi berkasnya dan jangan lupa kirim foto bukti daftar/sertifikat pakai `/f " + idLomba + "` ya! Semangat! 🏆";
                sendMessage(grupChatId, pesanGrup);
 
                for (var d = 0; d < infoDelegasi.dmList.length; d++) {
                   var userTarget = infoDelegasi.dmList[d];
-                  var pesanDM = "⏰ *REMINDER PERSONAL* ⏰\n\n" + labelHari + "\n\nHalo *" + userTarget.nama + "*! Ini pengingat pendaftaran lomba yang kamu ikuti:\n\n🔹 *" + namaLomba + "* (" + penyelenggara + ")\n📍 " + waktuTampil + " - " + lokasi + "\n\nSemangat! 🏆";
+                  var pesanDM = "⏰ *REMINDER PERSONAL* ⏰\n\n" + labelHari + "\n\nHalo *" + userTarget.nama + "*! Ini pengingat langsung dari Victoria untuk persiapan lombamu:\n\n🔹 *" + namaLomba + "* (" + penyelenggara + ")\n📍 " + waktuTampil + " - " + lokasi + "\n\nJangan sampai terlewat ya! Victoria tunggu kabar baiknya! 🏆";
                   sendMessage(userTarget.id, pesanDM);
                }
             }
@@ -710,9 +731,43 @@ function reminderDeadlinePeserta() {
    }
 }
 
-// Untuk menyambungkan Webhook (Jalankan sekali saja lewat editor GAS)
+// ==========================================
+// FUNGSI SETUP & MAINTENANCE (SEKALI JALAN)
+// ==========================================
+
 function setWebhook() {
-   var url = "https://api.telegram.org/bot" + token + "/setWebhook?url=LINK_WEB_APP_ANDA_DISINI";
-   var response = UrlFetchApp.fetch(url);
-   Logger.log(response.getContentText());
+  var webAppUrl = "https://script.google.com/macros/s/AKfycbz0hheJ_fewjc5PMKhHdKYymocYfbh3A7Qww-pbUPTSHzHYdkmp9z6Hejb0locvausF/exec"; 
+  
+  if (webAppUrl === "PASTE_WEB_APP_URL_DISINI") {
+    Logger.log("Tolong ganti variabel webAppUrl dengan URL Web App kamu yang sebenarnya!");
+    return;
+  }
+  
+  var response = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/setWebhook?url=" + webAppUrl);
+  Logger.log(response.getContentText());
+}
+
+function setBotProfile() {
+  var urlName = "https://api.telegram.org/bot" + token + "/setMyName";
+  UrlFetchApp.fetch(urlName, { 
+    method: "post", 
+    contentType: "application/json", 
+    payload: JSON.stringify({ name: "Victoria HRD UKBA" }) 
+  });
+  
+  var urlDesc = "https://api.telegram.org/bot" + token + "/setMyDescription";
+  UrlFetchApp.fetch(urlDesc, { 
+    method: "post", 
+    contentType: "application/json", 
+    payload: JSON.stringify({ description: "Halo! Aku Victoria, asisten digital 24 jam kebanggaan Divisi HR UKBA yang siap bantu kamu mengelola pendaftaran dan delegasi lomba secara otomatis!" }) 
+  });
+  
+  var urlShortDesc = "https://api.telegram.org/bot" + token + "/setMyShortDescription";
+  UrlFetchApp.fetch(urlShortDesc, { 
+    method: "post", 
+    contentType: "application/json", 
+    payload: JSON.stringify({ short_description: "Asisten cerdas kebanggaan Divisi HR UKBA yang siap membantu 24/7!" }) 
+  });
+  
+  Logger.log("Profil bot berhasil dipulihkan! Silakan cek di Telegram.");
 }
